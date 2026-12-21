@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>약사법 행정런! — 23 남가람 기준 초고속 암기 게임</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 상단 HUD 헤더 -->
+    <header class="hud">
+      <div class="hud-left">
+        <button id="btn-home" class="brand" title="로비로 돌아가기">
+          <span class="brand-icon">🏃‍♂️💊</span>
+          <span class="brand-title">약사법 행정런!</span>
+        </button>
+        <span id="hud-mode-badge" class="badge hidden">일반 모드</span>
+      </div>
+
+      <div class="hud-stats" id="hud-stats">
+        <div class="stat">
+          <span class="stat-label">진행</span>
+          <span class="stat-value" id="stat-progress">0/0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">콤보</span>
+          <span class="stat-value combo" id="stat-combo">0🔥</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">정확도</span>
+          <span class="stat-value" id="stat-acc">100%</span>
+        </div>
+        <div class="stat hidden" id="stat-timer-wrap">
+          <span class="stat-label">남은시간</span>
+          <span class="stat-value timer" id="stat-timer">60s</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-cheatsheet" class="btn-icon" title="남가람 2장 요약 도감 (Tab)">📖 요약도감</button>
+        <button id="btn-wrong-note" class="btn-icon" title="빠꾸 노트 (오답 복습)">
+          🚨 빠꾸노트 <span id="wrong-count-badge" class="pill">0</span>
+        </button>
+        <button id="btn-sound" class="btn-icon" title="효과음 켜기/끄기">🔊</button>
+      </div>
+    </header>
+
+    <!-- 로비 화면 -->
+    <main id="screen-lobby" class="screen">
+      <div class="lobby-card">
+        <div class="lobby-hero">
+          <div class="hero-tag">23 남가람 두 장 정리 기준 · 한약사 국시 기출 반영</div>
+          <h1>행정기관으로 뛰어라!<br><span>절차 틀리면 NPC한테 바로 빠꾸!</span></h1>
+          <p class="hero-desc">
+            문제를 보고 <strong>알맞은 행정기관 NPC</strong>로 초고속 대시 → <strong>등록·허가·신고·승인</strong> 등 절차를 정확히 선택하세요.<br>
+            동선은 초단거리! <strong>클릭 · WASD · 숫자키(1~9)</strong> 모두 지원합니다.
+          </p>
+        </div>
+
+        <div class="lobby-section">
+          <label class="section-label">1. 공부할 범위 선택</label>
+          <div class="chip-group" id="category-chips">
+            <button class="chip active" data-cat="all">전체 (80문제)</button>
+            <button class="chip" data-cat="pharmacy">약사법 기관 (40)</button>
+            <button class="chip" data-cat="narcotics">마약류 기관 (20)</button>
+            <button class="chip" data-cat="health">건기식·건강증진법 (8)</button>
+            <button class="chip" data-cat="exam">🔥 국시 기출 실전 (12)</button>
+            <button class="chip chip-danger" data-cat="wrong">🚨 내 빠꾸노트만 (<span id="lobby-wrong-count">0</span>)</button>
+          </div>
+        </div>
+
+        <div class="lobby-section">
+          <label class="section-label">2. 플레이 모드</label>
+          <div class="mode-grid">
+            <button class="mode-btn active" data-mode="sprint15">
+              <div class="mode-title">⚡ 15문제 스피드런</div>
+              <div class="mode-sub">빠르게 15문제 한 바퀴 돌기</div>
+            </button>
+            <button class="mode-btn" data-mode="all">
+              <div class="mode-title">📚 선택한 범위 전체</div>
+              <div class="mode-sub">선택한 카테고리 모든 문제 완주</div>
+            </button>
+            <button class="mode-btn" data-mode="timeattack">
+              <div class="mode-title">⏱️ 60초 타임어택</div>
+              <div class="mode-sub">1분 안에 최대한 많은 민원 처리!</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="lobby-actions">
+          <button id="btn-start" class="btn-primary btn-lg">🚀 행정런 시작하기</button>
+          <button id="btn-lobby-cheat" class="btn-secondary btn-lg">📖 남가람 2장 요약 먼저 보기</button>
+        </div>
+
+        <div class="controls-hint">
+          <span>🖱️ 부스 클릭 = 즉시 대시</span>
+          <span>⌨️ WASD / 방향키 + Space</span>
+          <span>🔢 숫자 1~9 = 기관 직행 · 1~4 = 절차 선택</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- 게임 플레이 화면 -->
+    <main id="screen-game" class="screen hidden">
+      <!-- 상단 미션(문제) 카드 -->
+      <section class="mission-bar" id="mission-bar">
+        <div class="mission-meta">
+          <span class="mission-tag" id="mission-tag">약사법 · 초빈출</span>
+          <span class="mission-step" id="mission-step">STEP 1. 알맞은 행정기관으로 이동!</span>
+        </div>
+        <h2 class="mission-prompt" id="mission-prompt">문제가 여기에 표시됩니다.</h2>
+      </section>
+
+      <!-- 중앙 2D 행정타운 캔버스 영역 -->
+      <section class="town-stage" id="town-stage">
+        <canvas id="town-canvas" width="1000" height="600"></canvas>
+
+        <!-- 빠꾸 / 승인 오버레이 스탬프 -->
+        <div id="stamp-overlay" class="stamp-overlay hidden">
+          <div id="stamp-box" class="stamp-box">반려!</div>
+          <div id="stamp-speech" class="stamp-speech"></div>
+        </div>
+
+        <!-- STEP 2: NPC 민원 창구 모달 -->
+        <div id="npc-modal" class="npc-modal hidden">
+          <div class="npc-header">
+            <div class="npc-avatar" id="npc-avatar">🏛️</div>
+            <div class="npc-info">
+              <div class="npc-name" id="npc-name">시·군·구청장</div>
+              <div class="npc-greeting" id="npc-greeting">어서 오세요! 어떤 행정절차로 오셨나요?</div>
+            </div>
+            <button id="btn-close-npc" class="btn-close-sm" title="돌아가기 (Esc)">✕</button>
+          </div>
+          <div class="npc-question-echo" id="npc-question-echo"></div>
+          <div class="proc-grid" id="proc-grid"></div>
+          <div class="npc-feedback hidden" id="npc-feedback"></div>
+        </div>
+
+        <!-- 정답 결과 / 해설 팝업 -->
+        <div id="result-popup" class="result-popup hidden">
+          <div class="result-badge" id="result-badge">✅ 접수 완료!</div>
+          <div class="result-answer" id="result-answer"></div>
+          <p class="result-exp" id="result-exp"></p>
+          <div class="result-tip" id="result-tip"></div>
+          <button id="btn-next" class="btn-primary">다음 민원으로! (Space / Enter)</button>
+        </div>
+      </section>
+
+      <!-- 하단 초고속 단축키 바 -->
+      <section class="quick-bar" id="quick-bar"></section>
+    </main>
+
+    <!-- 게임 종료 요약 화면 -->
+    <main id="screen-summary" class="screen hidden">
+      <div class="summary-card">
+        <div class="summary-emoji" id="summary-emoji">🏆</div>
+        <h2 id="summary-title">행정런 완주!</h2>
+        <div class="summary-stats">
+          <div class="sum-box">
+            <div class="sum-num" id="sum-correct">0</div>
+            <div class="sum-lbl">접수 완료</div>
+          </div>
+          <div class="sum-box">
+            <div class="sum-num danger" id="sum-reject">0</div>
+            <div class="sum-lbl">빠꾸 횟수</div>
+          </div>
+          <div class="sum-box">
+            <div class="sum-num accent" id="sum-combo">0</div>
+            <div class="sum-lbl">최대 콤보</div>
+          </div>
+          <div class="sum-box">
+            <div class="sum-num" id="sum-acc">0%</div>
+            <div class="sum-lbl">원샷 정확도</div>
+          </div>
+        </div>
+
+        <div id="summary-wrong-section" class="summary-wrong hidden">
+          <h3>🚨 이번 판에 빠꾸먹은 민원</h3>
+          <ul id="summary-wrong-list"></ul>
+        </div>
+
+        <div class="summary-actions">
+          <button id="btn-retry-wrong" class="btn-danger hidden">🚨 빠꾸먹은 것만 다시 풀기</button>
+          <button id="btn-play-again" class="btn-primary">⚡ 같은 모드로 다시 달리기</button>
+          <button id="btn-back-lobby" class="btn-secondary">🏠 로비로</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 남가람 2장 요약 도감 모달 -->
+  <div id="modal-cheatsheet" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>📖 23 남가람 약사법 두 장 정리 도감</h3>
+        <button id="btn-close-cheat" class="btn-close-sm">✕</button>
+      </div>
+      <div class="sheet-tabs">
+        <button class="sheet-tab active" data-tab="agencies">1p 기관·절차 전체</button>
+        <button class="sheet-tab" data-tab="periods">2p 개월·년</button>
+        <button class="sheet-tab" data-tab="ordinances">2p 령(대통령·총리·보복부)</button>
+        <button class="sheet-tab" data-tab="people">2p 사람수·교육·벌칙</button>
+        <button class="sheet-tab" data-tab="narcotics">3p 마약류 판매 도식</button>
+      </div>
+      <div class="sheet-search-wrap">
+        <input id="sheet-search" type="text" placeholder="키워드 검색 (예: 도매상, 7일, 총리령, 한외마약, 건기식...)" />
+      </div>
+      <div class="sheet-body" id="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- 빠꾸 노트 모달 -->
+  <div id="modal-wrong" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🚨 내 빠꾸노트 (오답 자동 기록)</h3>
+        <button id="btn-close-wrong" class="btn-close-sm">✕</button>
+      </div>
+      <div class="wrong-toolbar">
+        <button id="btn-start-wrong-mode" class="btn-danger">🔥 빠꾸노트 문제만 집중 훈련</button>
+        <button id="btn-clear-wrong" class="btn-secondary">🗑️ 기록 초기화</button>
+      </div>
+      <div class="sheet-body" id="wrong-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="sound.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
