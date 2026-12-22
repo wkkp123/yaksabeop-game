@@ -30,6 +30,10 @@ body {
   overflow-x: hidden;
 }
 
+button, #town-canvas {
+  touch-action: manipulation;
+}
+
 .hidden {
   display: none !important;
 }
